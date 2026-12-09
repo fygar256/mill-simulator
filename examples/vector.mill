@@ -1,0 +1,25 @@
+// vector.mill -- ベクトル演算による strlen
+//
+//   8バイトずつまとめて読み、eql で 0 のレーンを探す (Tin のベクトル幅は 8 バイト)。
+//   1命令の中で op フェーズの結果を writer フェーズの分岐が使っている。
+
+        .data
+msg:    .string "The Mill is a belt machine."
+
+        .code
+F("main");
+        con(msg);
+        call("strlen", b0);                     // b0=len
+        call("puts", b1), call("putchar", '\n'),
+          call("puti", b0), call("putchar", '\n');
+        retn(0);
+
+F("strlen");                                    // b0=s
+        br("loop", b0, b0);
+L("loop");                                      // b0=p  b1=s
+        load(b0, 0, bv);                        // b0=v (8バイトのベクトル)
+        eql(b0, 0);                             // b0=z (bool ベクトル)
+        any(b0), mask(b0), add(b2, 8),          // b0=p+8  b1=m  b2=any  ...  b5=p  b6=s
+          brfl(b2, "loop", b0, b6);             // 0 が無ければ p+8 で次へ
+        counttz(b1), sub(b5, b6);               // b0=p-s  b1=最初の 0 のレーン番号
+        add(b0, b1), retn(b0);                  // op の結果を同じ命令の retn が返す

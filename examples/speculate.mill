@@ -1,0 +1,36 @@
+// speculate.mill -- NaR と None による投機的実行
+//
+//   load は不正なアドレスでも例外を起こさず NaR を返す。NaR は演算に伝播し、
+//   store・分岐・出力などで「消費」されたときに初めて例外になる。
+//   そのため、null チェックより先に load を発行しておける。
+
+        .data
+table:  .word 10, 20, 30, 40
+
+        .code
+F("main");
+        con(table);
+        call("get", b0, 2);                     // table[2]
+        call("puti", b0), call("putchar", '\n');
+        call("get", 0, 2);                      // null ポインタ
+        call("puti", b0), call("putchar", '\n');
+
+        divs(7, 0), nop(5);                     // 0 除算は NaR (divs のレイテンシは 6)
+        add(b0, 1),                             // NaR は伝播する
+          mulsx(0x4000000000000000, 4), nop(2); // 例外付き乗算のオーバーフローも NaR
+        isnar(b1), isnar(b0);                   // b0=1  b1=1
+        call("puti", b1), call("puti", b0), call("putchar", '\n');
+
+        // None のレーンは store されない (マスク付き store)
+        none(w), con(table);                    // b0=table  b1=None
+        store(b0, 4, b1);                       // table[1] は 20 のまま
+        load(b0, 4, w);
+        call("puti", b0), call("putchar", '\n');
+
+        // 次の行のコメントを外すと NaR の store で fault する
+        // store(b0, 0, b5);
+        retn(0);
+
+F("get");                                       // b0=p  b1=i
+        load(b0, 0, b1, 4, w), eql(b0, 0);      // b0=(p==0)  b1=p[i] (NaR かもしれない)
+        pick(b0, -1, b1), retn(b0);             // null なら -1

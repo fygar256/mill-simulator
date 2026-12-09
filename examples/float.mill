@@ -1,0 +1,29 @@
+// float.mill -- 浮動小数演算と変換
+//
+//   円の面積と、ニュートン法による sqrt(2) の計算。
+
+        .rodata
+pi:     .double 3.141592653589793
+
+        .code
+F("main");
+        con(pi), con(1.5);                      // b0=r(整数ではなく 1.5 の d 幅浮動小数)  b1=&pi
+        load(b1, 0, d), mulf(b0, b0), nop(2);   // b0=r*r  b1=pi
+        mulf(b0, b1), nop(2);                   // b0=pi*r*r
+        call("putf", b0), call("putchar", '\n');
+        cvtfs(b0), nop(1);                      // b0=7 (切り捨て)
+        call("puti", b0), call("putchar", '\n');
+
+        con(2.0), con(1.0);                     // b0=x=1  b1=a=2
+        inner("newton", b0, b1, 0);             // b0=x  b1=a  b2=k
+L("newton");
+        divf(b1, b0), add(b2, 1), nop(9);       // b0=a/x  b1=k+1  b2=x  b3=a
+        addf(b0, b2), nop(2);                   // b0=x+a/x
+        mulf(b0, 0.5), gtr(b2, 4), nop(2);      // b0=x'  b1=(k+1>4)  b4=k+1  b6=a
+        brfl(b1, "newton", b0, b6, b4);
+        leave("done", b0);
+L("done");                                      // b0=sqrt(2)
+        call("putf", b0), call("putchar", '\n');
+        cvtff(b0, w), nop(1);                   // float(32bit) に変換
+        call("putf", b0), call("putchar", '\n');
+        retn(0);

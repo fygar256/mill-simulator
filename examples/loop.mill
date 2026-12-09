@@ -1,0 +1,26 @@
+// loop.mill -- inner/leave ループ、スクラッチパッド、スタックフレーム
+//
+//   1..n の二乗和を求める。n はスクラッチパッドに spill しておき、
+//   ループ内で fill して使う。結果はスタックフレームに store して読み直す。
+
+        .code
+F("main");
+        scratchf(16), stackf(16);
+        con(10);                                // b0=n
+        spill(0, b0), inner("loop", 1, 0);      // ループ用の新しいベルト: b0=i  b1=acc
+L("loop");
+        mul(b0, b0), add(b0, 1), nop(2);        // b0=i*i  b1=i+1  b2=i  b3=acc
+        fill(0), add(b4, b1), gtr(b2, b0);      // reader: b0=n → op: b0=(i+1>n) b1=acc'
+        brfl(b0, "loop", b4, b1),               // 続行: i+1, acc'
+          leave("out", b1);                     // 終了: 元のベルトに acc' を載せて抜ける
+L("out");                                       // b0=acc  b1=n
+        rd(fp), store(b0, 8, b1);               // reader: b0=fp → writer: fp[8]=acc
+        load(b0, 8, d);                         // スタックは 0 初期化済み
+        call("puti", b0), call("putchar", '\n');
+        call("sq", 12);                         // 呼び出し時もベルトは保存される
+        call("puti", b0), call("putchar", '\n');
+        retn(0);
+
+F("sq");                                        // b0=x
+        mul(b0, b0), nop(2);
+        retn(b0);

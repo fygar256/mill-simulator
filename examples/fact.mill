@@ -1,0 +1,22 @@
+// fact.mill -- 再帰呼び出しと mul のレイテンシ (3サイクル)
+//
+//   0! .. 20! を表示する。mul の結果は発行から3サイクル後にドロップされるので、
+//   nop(2) で2サイクル待ってから使う。
+
+        .code
+F("main");
+        con(0);                                 // b0=i
+L("loop");
+        call("fact", b0);                       // b0=i!  b1=i
+        call("putu", b1), call("putchar", '!'), call("putchar", ' ');
+        call("putu", b0), call("putchar", '\n');
+        add(b1, 1), gtr(b1, 19);                // b0=(i>19)  b1=i+1
+        brfl(b0, "loop", b1);
+        retn(0);
+
+F("fact");                                      // b0=n
+        eql(b0, 0), sub(b0, 1);                 // b0=n-1  b1=(n==0)  b2=n
+        retntr(b1, 1);
+        call("fact", b0);                       // b0=(n-1)!  b1=n-1  b2=c  b3=n
+        mul(b3, b0), nop(2);                    // 3サイクル後に b0=n!
+        retn(b0);

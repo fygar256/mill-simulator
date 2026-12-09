@@ -1,0 +1,18 @@
+// hello.mill -- Hello, World! for the Mill (belt machine) simulator
+//
+//   b0 が最新のベルト位置。1命令(';'まで)内の op は命令開始時のベルトを読み、
+//   結果は op の並び順にベルトへドロップされる(最後の op の結果が b0)。
+
+        .data
+msg:    .string "Hello, World!\n"           // NUL終端
+
+        .code
+F("main");
+        con(msg);                           // b0=p
+L("loop");
+        load(b0, 0, b);                     // b0=c    b1=p
+        eql(b0, 0), add(b1, 1);             // b0=p+1  b1=(c==0)  b2=c  b3=p
+        brtr(b1, "done");
+        call("putchar", b2), br("loop", b0);  // 出力して p+1 だけをベルトに載せてループ
+L("done");
+        retn(b2);                           // c(=0) を返す
